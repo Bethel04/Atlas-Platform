@@ -1488,3 +1488,1611 @@ The practical exercises helped demonstrate how different users can work within a
 These concepts are important in managing Linux servers, protecting application files, controlling developer access and supporting secure application deployment.
 
 Having completed this topic, the next stage of the Linux Administration Essentials module will build on these foundations by introducing additional system administration concepts and practical applications.
+
+## 3. Process Management
+
+### 3.1 Introduction to Process Management
+
+Process management is an important function of the Linux operating system. It involves creating, monitoring, controlling, scheduling and terminating processes running on a system.
+
+A process is a program that is currently being executed by the operating system.
+
+Linux can run many processes simultaneously. These processes may belong to the operating system, users or applications running on the server.
+
+Process management helps system administrators to:
+
+- Monitor applications and system processes.
+- Identify processes consuming too much CPU or memory.
+- Stop processes that are no longer needed.
+- Control how processes use CPU resources.
+- Troubleshoot applications that are not responding.
+- Maintain system performance and stability.
+
+**Importance of Process Management in DevOps**
+
+In a DevOps environment, applications and services run as processes on servers.
+
+For example, the Atlas platform uses different processes:
+
+- Nginx handles incoming HTTP requests and forwards them to the application.
+- Gunicorn runs the Flask application and manages its worker processes.
+- PostgreSQL manages database operations.
+- Other background processes support the operating system and application environment.
+
+A DevOps engineer needs to understand how to inspect and control these processes to maintain a reliable application environment.
+
+### 3.2 Understanding Processes and Process IDs (PID)
+
+A process is an instance of a running program.
+
+It is important to understand the difference between a program and a process.
+
+**Program:** A program is a set of instructions stored in a file on disk.
+
+**Process:** A process is created when the operating system executes that program.
+
+For example, `app.py` is a Python program. When it is executed using:
+
+```bash
+python app.py
+```
+
+Linux creates a process to run the program.
+
+**Understanding Process IDs (PID)**
+
+Every process running in Linux is assigned a unique Process ID (PID).
+
+A PID is a numerical identifier that allows the operating system and administrators to identify and manage individual processes.
+
+PIDs are useful when:
+
+- Monitoring a particular process.
+- Checking whether an application is running.
+- Sending signals to a process.
+- Investigating application problems.
+- Managing processes using commands such as `kill`.
+
+**Viewing the Current User's Processes**
+
+```bash
+ps
+```
+
+The `ps` command means Process Status. It displays information about processes associated with the current terminal.
+
+**Viewing Processes Across the System**
+
+```bash
+ps aux
+```
+
+This displays a snapshot of processes across the system, including processes belonging to other users and processes without a controlling terminal.
+
+Important parts of the output include:
+
+| Column | Meaning |
+|---|---|
+| USER | User account that owns the process |
+| PID | Process ID |
+| %CPU | Percentage of CPU being used |
+| %MEM | Percentage of memory being used |
+| STAT | Current process state |
+| COMMAND | Command used to start the process |
+
+**Searching for Specific Processes**
+
+```bash
+ps aux | grep python
+```
+
+This searches the process listing for entries containing the word `python`.
+
+The pipe (`|`) sends the output of the first command to the second command.
+
+The `grep` command searches text for a specified pattern.
+
+**Important:** This command may also display the `grep` command itself because its command line contains the search word.
+
+**Practical DevOps Example**
+
+To inspect Atlas-related processes:
+
+```bash
+ps aux | grep -E 'python|nginx|postgres'
+```
+
+This searches for processes whose command lines contain Python, Nginx or PostgreSQL.
+
+It helps administrators inspect the processes associated with the application's major components.
+
+### 3.3 Understanding Linux Process States
+
+A process does not remain in the same state throughout its lifetime. Linux assigns different states to processes depending on what they are doing.
+
+Understanding process states helps administrators identify whether a process is running, waiting, stopped or has finished execution.
+
+**Common Linux Process States**
+
+| State | Meaning | Explanation |
+|---|---|---|
+| R | Running or Runnable | The process is currently using the CPU or waiting for CPU time. |
+| S | Interruptible Sleep | The process is waiting for an event or resource. |
+| D | Uninterruptible Sleep | The process is usually waiting for an I/O operation to complete. |
+| T | Stopped | The process has been suspended. |
+| Z | Zombie | The process has finished, but its parent has not yet collected its exit status. |
+
+**Examples of Process States**
+
+1. Running (R): A Python application actively executing instructions.
+2. Sleeping (S): An Atlas application waiting for an incoming HTTP request.
+3. Uninterruptible Sleep (D): A process waiting for a disk operation to complete.
+4. Stopped (T): A process suspended using `Ctrl + Z`.
+5. Zombie (Z): A completed child process whose parent has not yet collected its exit status.
+
+**Viewing Process States**
+
+```bash
+ps aux
+```
+
+The `STAT` column displays the state of each process.
+
+For example:
+
+```bash
+ps -o pid,stat,comm
+```
+
+This displays the process ID, state and command name.
+
+Understanding these states helps administrators troubleshoot processes that are stuck, suspended or consuming resources unexpectedly.
+
+### 3.4 Managing and Terminating Processes Using Signals
+
+Linux allows administrators to communicate with processes using signals.
+
+A signal is a notification sent to a process to request or instruct it to perform a particular action.
+
+Signals are useful when an application stops responding, needs to shut down or must be terminated.
+
+**The kill Command**
+
+The `kill` command sends a signal to a process using its PID.
+
+Syntax:
+
+```bash
+kill [signal] PID
+```
+
+Example:
+
+```bash
+kill 2500
+```
+
+By default, this sends SIGTERM (signal 15) to process 2500.
+
+**Important Linux Signals**
+
+| Signal | Number | Purpose |
+|---|---:|---|
+| SIGTERM | 15 | Requests a process to terminate gracefully. |
+| SIGKILL | 9 | Forces a process to terminate immediately. |
+| SIGINT | 2 | Interrupts a process, commonly through Ctrl + C. |
+| SIGSTOP | 19 on many Linux architectures | Suspends a process immediately. |
+| SIGCONT | 18 on many Linux architectures | Resumes a stopped process. |
+
+**Using SIGTERM**
+
+```bash
+kill -15 2500
+```
+
+SIGTERM requests that the process terminate. The process can handle the signal and perform cleanup before exiting.
+
+**Using SIGKILL**
+
+```bash
+kill -9 2500
+```
+
+SIGKILL forces the process to terminate immediately. It cannot be caught, blocked or ignored by the process.
+
+It should be used only when normal termination fails because the process does not get an opportunity to perform its normal cleanup.
+
+**Finding Process IDs**
+
+The `pgrep` command searches for processes by name.
+
+```bash
+pgrep gunicorn
+```
+
+To display the PID and command:
+
+```bash
+pgrep -a gunicorn
+```
+
+**Terminating Processes by Name**
+
+The `pkill` command sends a signal to processes matching a specified name or pattern.
+
+```bash
+pkill gunicorn
+```
+
+By default, this sends SIGTERM to matching processes. Be careful because it may affect multiple processes.
+
+**Checking a Specific Process**
+
+```bash
+ps -p 2500
+```
+
+This displays information about the process with PID 2500.
+
+**Important Safety Note**
+
+Before terminating a process, confirm its PID and purpose.
+
+For applications managed by a service manager, use the appropriate service-management command rather than killing a process manually. This avoids unexpected restarts or incomplete shutdowns.
+
+### 3.5 Foreground and Background Processes
+
+Linux allows processes to run either in the foreground or in the background.
+
+Understanding the difference helps administrators manage applications and execute multiple tasks from a terminal.
+
+**Foreground Processes**
+
+A foreground process runs directly in the terminal and occupies the terminal until it finishes or is suspended.
+
+Example:
+
+```bash
+ping google.com
+```
+
+The command runs in the foreground. The terminal remains occupied while the command is running.
+
+To interrupt a foreground process, press:
+
+`Ctrl + C`
+
+This sends the SIGINT signal to the foreground process.
+
+**Background Processes**
+
+A background process runs without occupying the terminal, allowing the user to execute other commands.
+
+To start a command in the background, add `&` at the end.
+
+Example:
+
+```bash
+ping google.com &
+```
+
+Linux starts the process in the background and returns control to the terminal.
+
+**Viewing Background Jobs**
+
+```bash
+jobs
+```
+
+The `jobs` command displays background and stopped jobs started from the current shell.
+
+To display job numbers and process IDs:
+
+```bash
+jobs -l
+```
+
+Example output:
+
+```text
+[1]+ Running ping google.com &
+```
+
+Explanation:
+
+- `[1]` represents the job number.
+- `+` identifies the current job.
+- `Running` indicates that the job is running.
+- `ping google.com` is the command being executed.
+
+**Bringing a Background Job to the Foreground**
+
+```bash
+fg %1
+```
+
+This brings job number 1 to the foreground.
+
+**Resuming a Stopped Job in the Background**
+
+```bash
+bg %1
+```
+
+This resumes stopped job number 1 in the background.
+
+**Suspending a Foreground Process**
+
+Press:
+
+`Ctrl + Z`
+
+This suspends the foreground process and returns control to the terminal.
+
+It does not terminate the process.
+
+**Important Difference**
+
+| Action | Result |
+|---|---|
+| Ctrl + C | Interrupts the foreground process. |
+| Ctrl + Z | Suspends the foreground process. |
+| `&` | Starts a command in the background. |
+| `jobs` | Lists jobs belonging to the current shell. |
+| `fg %1` | Brings job 1 to the foreground. |
+| `bg %1` | Resumes job 1 in the background. |
+
+**DevOps Application**
+
+Background processes are useful when running long operations such as backups, scripts and monitoring tasks without occupying the terminal.
+
+However, starting a command with `&` does not automatically make it a permanent system service. Production services are normally managed using a service manager.
+
+### 3.6 Process Priorities and Scheduling
+
+Linux uses a scheduler to decide how CPU time is shared among processes.
+
+When several processes need CPU resources, the scheduler determines which processes receive CPU time.
+
+Process priority helps influence how favourably a process is scheduled.
+
+**Understanding Nice Values**
+
+Linux uses a nice value to influence the scheduling priority of normal processes.
+
+The nice-value range is:
+
+- `-20`: Highest scheduling priority.
+- `0`: Default nice value.
+- `+19`: Lowest scheduling priority.
+
+**Important Rule**
+
+A lower nice value means a process receives more favourable scheduling priority.
+
+A higher nice value means a process receives less favourable scheduling priority.
+
+For example:
+
+| Nice Value | Scheduling Priority |
+|---:|---|
+| -20 | Highest |
+| -10 | High |
+| 0 | Normal |
+| +10 | Lower |
+| +19 | Lowest |
+
+**The nice Command**
+
+The `nice` command starts a new process with a specified nice value.
+
+Syntax:
+
+```bash
+nice -n VALUE COMMAND
+```
+
+Example:
+
+```bash
+nice -n 15 ./backup.sh
+```
+
+This starts the backup script with a nice value of 15, giving it a lower scheduling priority than a normal process with nice value 0.
+
+This is useful when running background backup operations that should not compete aggressively with important application processes.
+
+**The renice Command**
+
+The `renice` command changes the nice value of an already-running process.
+
+Syntax:
+
+```bash
+renice VALUE -p PID
+```
+
+Example:
+
+```bash
+renice 15 -p 3000
+```
+
+This changes the nice value of process 3000 to 15.
+
+Changing a process to a more favourable priority by lowering its nice value generally requires elevated privileges.
+
+**Viewing Process Priorities**
+
+```bash
+ps -eo pid,ni,pri,comm
+```
+
+Explanation:
+
+| Column | Meaning |
+|---|---|
+| PID | Process ID |
+| NI | Nice value |
+| PRI | Kernel scheduling priority |
+| COMM | Process command name |
+
+The `NI` column displays the nice value, while `PRI` displays the kernel scheduling priority. They are related but are not the same value.
+
+**DevOps Application**
+
+Consider the Atlas platform running a Flask application through Gunicorn.
+
+If a backup script is consuming too many CPU resources, an administrator may start it with a higher nice value so that important application processes receive more favourable scheduling.
+
+Process priorities help administrators manage CPU scheduling, but they do not guarantee a fixed amount of CPU time.
+
+### 3.7 Process Monitoring and Resource Usage
+
+Process monitoring involves observing running processes and checking how they use system resources such as CPU, RAM and swap memory.
+
+It helps administrators identify resource-intensive processes, investigate performance problems and ensure applications have enough resources to operate properly.
+
+**1. The top Command**
+
+The `top` command displays a live view of running processes and system resource usage.
+
+```bash
+top
+```
+
+It displays:
+
+- Running processes and their PIDs.
+- CPU usage.
+- Memory usage.
+- Process states.
+- System load averages.
+
+Press `q` to exit the display.
+
+**2. The free Command**
+
+The `free` command displays information about RAM and swap memory.
+
+```bash
+free -h
+```
+
+The `-h` option displays memory values in a human-readable format, such as MiB and GiB.
+
+Important columns include:
+
+| Column | Meaning |
+|---|---|
+| total | Total memory available to the system |
+| used | Memory currently in use |
+| free | Memory currently unused |
+| shared | Memory used by shared memory mechanisms |
+| buff/cache | Memory used for buffers and cache |
+| available | Estimated memory available for new applications without swapping |
+
+**Understanding Swap Memory**
+
+Swap is disk space used as additional virtual memory when RAM is under pressure.
+
+It is slower than physical RAM and should not be treated as a replacement for sufficient physical memory.
+
+**3. The uptime Command**
+
+The `uptime` command displays how long the system has been running, the number of logged-in users and the system load averages.
+
+```bash
+uptime
+```
+
+Example output:
+
+```text
+22:03:32 up 30 min, 1 user, load average: 0.04, 0.08, 0.23
+```
+
+Explanation:
+
+- `22:03:32` represents the system time.
+- `up 30 min` means the system has been running for 30 minutes.
+- `1 user` means one user is logged in.
+- `0.04, 0.08, 0.23` represent load averages over the last 1, 5 and 15 minutes, respectively.
+
+Load averages represent the average number of tasks running or waiting for CPU time and, on Linux, certain uninterruptible tasks. They should be interpreted in relation to the number of CPU cores.
+
+**Importance in DevOps**
+
+For the Atlas platform, process monitoring helps administrators determine whether the server has sufficient resources to run Gunicorn, Nginx and PostgreSQL.
+
+It also helps identify applications that consume excessive CPU or memory.
+
+### 3.8 Parent and Child Processes
+
+Linux processes can create other processes. This creates a parent-child relationship.
+
+A **parent process** is a process that creates another process.
+
+A **child process** is a process created by another process.
+
+Every process has a PID, while the PPID identifies its parent process.
+
+**Understanding PID and PPID**
+
+| Term | Meaning |
+|---|---|
+| PID | Process ID; identifies the process itself |
+| PPID | Parent Process ID; identifies the process's parent |
+
+For example:
+
+```text
+PID    PPID    COMMAND
+1      0       systemd
+1929   1       NetworkManager
+2092   1       containerd
+```
+
+In this example:
+
+- `systemd` has PID 1.
+- `NetworkManager` has PID 1929 and PPID 1.
+- `containerd` has PID 2092 and PPID 1.
+
+This shows that NetworkManager and containerd are child processes of systemd.
+
+**The pstree Command**
+
+The `pstree` command displays processes in a tree structure, making parent-child relationships easier to understand.
+
+```bash
+pstree -p
+```
+
+The `-p` option displays the PID of each process.
+
+To display only the first 20 lines:
+
+```bash
+pstree -p | head -20
+```
+
+**Viewing PID and PPID**
+
+```bash
+ps -o pid,ppid,comm -p 1,1929,2092
+```
+
+Explanation:
+
+- `-o` specifies the columns to display.
+- `pid` displays the process ID.
+- `ppid` displays the parent process ID.
+- `comm` displays the command name.
+- `-p` selects the specified process IDs.
+
+**DevOps Application**
+
+Understanding parent-child relationships helps administrators investigate how application processes are started and managed.
+
+For example, a Gunicorn master process can create and manage worker processes that handle requests for the Atlas Flask application.
+
+### 3.9 Understanding the /proc Filesystem
+
+The `/proc` directory is a virtual filesystem provided by the Linux kernel.
+
+It contains information about running processes and details about the system and kernel.
+
+Unlike ordinary directories, `/proc` does not primarily store permanent files on disk. Much of its content is generated dynamically by the kernel.
+
+**Process Directories**
+
+Each running process has a directory named after its PID inside `/proc`.
+
+Examples:
+
+| Directory | Information |
+|---|---|
+| `/proc/1` | Information about process 1 |
+| `/proc/1929` | Information about process 1929 |
+| `/proc/2092` | Information about process 2092 |
+
+**Viewing Process Information**
+
+To inspect the contents of the `/proc` directory for process 1:
+
+```bash
+ls /proc/1
+```
+
+To view the status information of process 1:
+
+```bash
+cat /proc/1/status
+```
+
+To display only the first 15 lines:
+
+```bash
+cat /proc/1/status | head -15
+```
+
+Important fields include:
+
+| Field | Meaning |
+|---|---|
+| Name | Name of the process |
+| State | Current process state |
+| Pid | Process ID |
+| PPid | Parent Process ID |
+| Uid | User IDs associated with the process |
+| Gid | Group IDs associated with the process |
+
+**Understanding the Output**
+
+For example, inspecting `/proc/1/status` may show:
+
+```text
+Name:   systemd
+State:  S (sleeping)
+Pid:    1
+PPid:   0
+Uid:    0
+Gid:    0
+```
+
+This indicates that:
+
+- The process name is systemd.
+- Its current state is sleeping.
+- Its PID is 1.
+- Its PPID is 0.
+- Its UID and GID are 0, indicating root.
+
+**Importance in DevOps**
+
+The `/proc` filesystem helps administrators inspect running processes, investigate process states and retrieve information about applications without stopping them.
+
+It is useful when troubleshooting Linux servers and investigating application behaviour.
+
+### 3.10 Practical Implementation of Process Management in Atlas
+
+Process management is important to the successful operation of the Atlas platform because the application depends on multiple processes working together.
+
+The main components include:
+
+- Nginx: Handles incoming HTTP requests and forwards them to the application.
+- Gunicorn: Runs the Flask application and manages worker processes.
+- PostgreSQL: Handles database operations.
+
+**Practical Commands Used**
+
+| Command | Purpose |
+|---|---|
+| `ps aux` | Displays a snapshot of system processes |
+| `ps aux \| grep python` | Searches for Python processes |
+| `pgrep -a gunicorn` | Displays Gunicorn process IDs and command lines |
+| `top` | Monitors processes and resource usage live |
+| `free -h` | Displays RAM and swap usage |
+| `uptime` | Displays system uptime and load averages |
+| `pstree -p` | Displays process relationships |
+| `ps -p PID` | Inspects a particular process |
+| `kill PID` | Requests a process to terminate |
+| `nice -n 15 COMMAND` | Starts a process with a lower scheduling priority |
+| `renice 15 -p PID` | Changes an existing process's nice value |
+
+**Practical Lessons Learned**
+
+During the Atlas process-management practical, the following activities were performed:
+
+1. Inspected running processes using `ps aux`.
+2. Identified Gunicorn, Nginx and PostgreSQL processes.
+3. Examined process states using the `STAT` column.
+4. Practised foreground and background process management using `sleep`, `jobs`, `fg` and `bg`.
+5. Started a test process using `nice` and examined its scheduling information.
+6. Used `top`, `free -h` and `uptime` to monitor system resources.
+7. Examined parent-child relationships using `pstree` and `ps`.
+8. Inspected process information through the `/proc` filesystem.
+
+These activities provided practical experience in monitoring and managing Linux processes in an environment similar to a real DevOps server.
+
+### 3.11 Security Importance and Best Practices in Process Management
+
+Process management must be performed carefully to avoid disrupting important applications and system services.
+
+The following practices are important:
+
+1. Always identify a process before terminating it.
+2. Use SIGTERM for normal termination before considering SIGKILL.
+3. Avoid terminating critical system processes unnecessarily.
+4. Monitor CPU and memory usage regularly.
+5. Use process priorities carefully to prevent background tasks from affecting important applications.
+6. Understand the relationship between parent and child processes before terminating processes.
+7. Avoid running unnecessary processes with root privileges.
+8. Use appropriate service-management tools for applications managed as system services.
+
+**Importance to Atlas**
+
+These practices help maintain the availability, performance and security of the Atlas platform.
+
+Unnecessary termination of Gunicorn, Nginx or PostgreSQL processes can interrupt application services and affect users.
+
+### 3.12 Conclusion
+
+Process management is an essential part of Linux system administration. It enables administrators to monitor running applications, control processes, manage CPU scheduling and investigate system performance.
+
+Through the practical exercises performed on the Ubuntu environment, the importance of process identification, monitoring, process states, signals, process priorities and parent-child relationships was demonstrated.
+
+These skills provide the foundation for managing applications and maintaining reliable services in a DevOps environment.
+
+## 4.2 Understanding Linux Package Managers
+
+A package manager is a system tool used to install, update, configure, and remove software packages on a Linux operating system.
+
+Instead of downloading software manually through a web browser, a Linux administrator can use package-management commands in the terminal.
+
+Package managers also help manage software dependencies. Dependencies are other packages or libraries that an application needs to function correctly.
+
+### Types of Package Management Tools
+
+Ubuntu uses two important package-management tools: APT and DPKG.
+
+**1. APT (Advanced Package Tool)**
+
+APT is a high-level package-management tool used to manage software on Debian-based Linux distributions such as Ubuntu.
+
+APT can:
+- Install software packages.
+- Update package information.
+- Upgrade installed software.
+- Remove unwanted packages.
+- Resolve and install required dependencies.
+
+Examples:
+
+```bash
+sudo apt update
+sudo apt install nginx
+sudo apt upgrade
+sudo apt remove nginx
+```
+
+**2. DPKG (Debian Package Manager)**
+
+DPKG is a lower-level package-management tool used to install, inspect, and remove Debian packages with the `.deb` file extension.
+
+Unlike APT, DPKG does not automatically resolve and download missing dependencies.
+
+Example:
+
+```bash
+sudo dpkg -i package.deb
+```
+
+This installs a local Debian package file.
+
+### Difference Between APT and DPKG
+
+| APT | DPKG |
+|---|---|
+| High-level package manager | Low-level package manager |
+| Handles dependencies automatically | Does not automatically resolve dependencies |
+| Works with configured repositories | Works directly with `.deb` files |
+| Can install, update and remove packages | Can install, inspect and remove packages |
+
+### Importance in DevOps
+
+In the Atlas project, package managers help us install and maintain essential server software such as:
+
+- Nginx for reverse proxy configuration.
+- Python for running the Flask application.
+- PostgreSQL for database management.
+- Git for version control.
+- Docker for containerization.
+
+Understanding APT and DPKG helps DevOps engineers maintain software consistently and troubleshoot package installation problems.
+
+## 4.3 Understanding Linux Package Repositories
+
+A package repository is a storage location where Linux software packages and their related information are kept for users to download and install.
+
+Think of a package repository as an online software store. Instead of searching the internet and downloading applications manually, Ubuntu connects to configured repositories to obtain trusted software packages.
+
+### 1. How Package Repositories Work
+
+When an administrator runs:
+
+```bash
+sudo apt update
+```
+
+Ubuntu contacts its configured repositories and downloads the latest package information.
+
+This information tells APT:
+- Which software packages are available.
+- The latest available versions.
+- Where the packages can be downloaded.
+- Which dependencies are required.
+
+When an administrator runs:
+
+```bash
+sudo apt install nginx
+```
+
+APT searches the available package information, downloads Nginx and its required dependencies, and installs them.
+
+### 2. Where Ubuntu Stores Repository Configuration
+
+Ubuntu stores its APT repository configuration in:
+
+```bash
+/etc/apt/
+```
+
+Two important locations are:
+
+**A. `/etc/apt/sources.list`**
+
+This was traditionally used to store repository information. On your Ubuntu installation, the file contains a notice that Ubuntu sources have moved to another location.
+
+**B. `/etc/apt/sources.list.d/`**
+
+This directory stores additional repository configuration files.
+
+For example:
+
+```bash
+ls /etc/apt/sources.list.d/
+```
+
+Your system has an Ubuntu repository configuration file named:
+
+```text
+ubuntu.sources
+```
+
+You can inspect it using:
+
+```bash
+cat /etc/apt/sources.list.d/ubuntu.sources
+```
+
+### 3. Understanding Repository Configuration
+
+Your Ubuntu repository configuration contains entries such as:
+
+```text
+Types: deb
+URIs: http://archive.ubuntu.com/ubuntu/
+Suites: resolute resolute-updates resolute-backports
+Components: main restricted universe multiverse
+```
+
+Meaning of the entries:
+
+| Entry | Meaning |
+|---|---|
+| Types | Specifies the type of repository packages, such as `deb`. |
+| URIs | Specifies the repository address. |
+| Suites | Specifies the Ubuntu release and update channels. |
+| Components | Specifies categories of software packages. |
+| Signed-By | Specifies the keyring used to verify repository signatures. |
+
+### 4. Ubuntu Repository Components
+
+Ubuntu organizes software into four major components:
+
+| Component | Description |
+|---|---|
+| Main | Free and open-source software officially supported by Ubuntu. |
+| Restricted | Software with licensing restrictions, often hardware drivers. |
+| Universe | Free and open-source software maintained by the wider Ubuntu community. |
+| Multiverse | Software with licensing or legal restrictions. |
+
+### 5. Why Repositories Matter in DevOps
+
+Repositories help DevOps engineers install software from known sources and maintain consistent server environments.
+
+For example, when preparing an Atlas server, we can install Nginx using:
+
+```bash
+sudo apt install nginx
+```
+
+APT retrieves the package from a configured repository rather than requiring us to download and install it manually.
+
+**Important:** Only add repositories from trusted sources. An untrusted repository could introduce malicious or compromised software into your system.
+
+## 4.4 Installing Software Packages in Ubuntu
+
+Installing software packages is one of the major responsibilities of a Linux administrator. Ubuntu provides the APT package manager, which allows administrators to install applications directly from configured repositories.
+
+### 1. Basic Package Installation
+
+The general syntax is:
+
+```bash
+sudo apt install package_name
+```
+
+For example:
+
+```bash
+sudo apt install nginx
+```
+
+Explanation:
+
+- `sudo` gives the command administrative privileges.
+- `apt` invokes the package manager.
+- `install` tells APT to install software.
+- `nginx` is the name of the package.
+
+### 2. Installing Multiple Packages
+
+APT allows administrators to install multiple packages in one command.
+
+Example:
+
+```bash
+sudo apt install git curl wget
+```
+
+This installs Git, Curl and Wget.
+
+### 3. Installing Packages Without Confirmation
+
+The `-y` option automatically answers yes to APT's confirmation prompts.
+
+Example:
+
+```bash
+sudo apt install nginx -y
+```
+
+This is useful in automation scripts where manual confirmation is not practical.
+
+However, administrators should understand the proposed changes before using automatic confirmation.
+
+### 4. Understanding Dependencies
+
+A dependency is another software package or library that an application needs to function correctly.
+
+For example, when installing an application, APT may identify additional packages required by that application and install them automatically.
+
+This reduces the need to install every required component manually.
+
+### 5. Verifying Package Installation
+
+After installing software, verify that the package is installed.
+
+Example:
+
+```bash
+dpkg -l nginx
+```
+
+You can also inspect package information using:
+
+```bash
+apt show nginx
+```
+
+To check the installed version of a package:
+
+```bash
+nginx -v
+```
+
+### 6. Importance in DevOps
+
+In the Atlas project, package installation is necessary when preparing an Ubuntu server.
+
+For example, a DevOps engineer may install:
+
+- Git for version control.
+- Nginx for reverse proxy configuration.
+- Python for application execution.
+- PostgreSQL for database management.
+
+Installing software through APT makes server preparation easier and more consistent.
+
+## 4.5 Removing and Purging Software Packages
+
+Linux administrators sometimes need to remove software packages that are no longer required. Ubuntu provides different APT commands for removing applications.
+
+### 1. Removing a Package
+
+The `apt remove` command uninstalls a package but generally leaves its system-wide configuration files behind.
+
+Syntax:
+
+```bash
+sudo apt remove package_name
+```
+
+Example:
+
+```bash
+sudo apt remove nginx
+```
+
+This removes the Nginx package but may leave its configuration files.
+
+### 2. Purging a Package
+
+The `apt purge` command removes a package together with its system-wide configuration files managed by the package.
+
+Syntax:
+
+```bash
+sudo apt purge package_name
+```
+
+Example:
+
+```bash
+sudo apt purge nginx
+```
+
+This removes Nginx and its package-managed configuration files.
+
+**Important:** Purging a package does not necessarily remove every file associated with it. Manually created files, logs, data and files outside the package manager's control may remain.
+
+### 3. Removing Unnecessary Dependencies
+
+When software is installed, APT may install additional packages required by that software.
+
+After removing an application, some dependencies may no longer be needed.
+
+The command below identifies and removes automatically installed packages that are no longer required:
+
+```bash
+sudo apt autoremove
+```
+
+Review the list of packages APT proposes to remove before confirming.
+
+### 4. Difference Between Remove, Purge and Autoremove
+
+| Command | Function |
+|---|---|
+| `sudo apt remove nginx` | Removes Nginx but generally retains package-managed configuration files. |
+| `sudo apt purge nginx` | Removes Nginx and its package-managed configuration files. |
+| `sudo apt autoremove` | Removes automatically installed dependencies that are no longer needed. |
+
+### 5. Importance in DevOps
+
+In the Atlas environment, removing unnecessary packages helps reduce:
+
+- Unused software.
+- Unnecessary dependencies.
+- Potential security vulnerabilities.
+- Unnecessary disk-space consumption.
+
+However, administrators must avoid removing packages required by running applications or essential system services.
+
+Always review APT's proposed changes before confirming a removal.
+
+## 4.6 Updating and Upgrading Packages
+
+Linux software developers regularly release updates to fix bugs, improve performance, introduce new features and address security vulnerabilities.
+
+As a Linux administrator or DevOps engineer, it is important to keep server software updated.
+
+Ubuntu uses APT to manage package updates and upgrades.
+
+### 1. Updating Package Information
+
+The `apt update` command refreshes the local package information from configured repositories.
+
+Command:
+
+```bash
+sudo apt update
+```
+
+This command:
+- Contacts configured package repositories.
+- Downloads updated package information.
+- Checks for newer available package versions.
+- Updates APT's local package database.
+
+**Important:** `apt update` does not install or upgrade software. It only refreshes package information.
+
+### 2. Upgrading Installed Packages
+
+The `apt upgrade` command installs available upgrades for packages already installed on the system.
+
+Command:
+
+```bash
+sudo apt upgrade
+```
+
+This helps keep installed applications and system components updated.
+
+### 3. Understanding Full Upgrade
+
+The `apt full-upgrade` command performs package upgrades and can install or remove packages when necessary to complete the upgrade.
+
+Command:
+
+```bash
+sudo apt full-upgrade
+```
+
+Unlike a normal upgrade, this command may remove installed packages to resolve dependency changes.
+
+Administrators should carefully review the proposed changes before confirming.
+
+### 4. Checking Available Package Upgrades
+
+Before upgrading software, administrators can inspect which packages have available updates.
+
+Command:
+
+```bash
+apt list --upgradable
+```
+
+This displays installed packages for which newer versions are available.
+
+### 5. Simulating an Upgrade
+
+APT allows administrators to preview an upgrade without actually installing the changes.
+
+Command:
+
+```bash
+sudo apt upgrade --simulate
+```
+
+This helps administrators understand what APT intends to upgrade before carrying out the operation.
+
+### 6. Difference Between Update, Upgrade and Full-Upgrade
+
+| Command | Function |
+|---|---|
+| `sudo apt update` | Refreshes local package information. |
+| `sudo apt upgrade` | Upgrades installed packages without deliberately removing installed packages to resolve dependency changes. |
+| `sudo apt full-upgrade` | Upgrades packages and may install or remove packages to complete the upgrade. |
+
+### 7. Importance in DevOps
+
+In the Atlas project, keeping software updated helps maintain a secure and reliable server environment.
+
+For example:
+- Nginx updates can fix security vulnerabilities.
+- PostgreSQL updates can improve database reliability.
+- Python updates can provide bug fixes and security improvements.
+- Docker updates can introduce improvements and security fixes.
+
+Before updating production servers, DevOps engineers should consider backups, testing, maintenance windows and application compatibility.
+
+## 4.7 Understanding DPKG (Debian Package Manager)
+
+DPKG stands for Debian Package Manager. It is a low-level package management tool used by Debian-based Linux distributions, including Ubuntu.
+
+Unlike APT, which manages packages through configured repositories, DPKG works directly with individual Debian package files ending in `.deb`.
+
+### 1. Installing a Package Using DPKG
+
+The `dpkg -i` command installs a local Debian package file.
+
+Syntax:
+
+```bash
+sudo dpkg -i package-name.deb
+```
+
+Example:
+
+```bash
+sudo dpkg -i example.deb
+```
+
+The `-i` option means install.
+
+### 2. Checking Installed Packages
+
+To list installed packages, use:
+
+```bash
+dpkg -l
+```
+
+To check the installation status of a particular package, use:
+
+```bash
+dpkg -s nginx
+```
+
+This displays information about the package, including its installation status and version.
+
+### 3. Removing Packages Using DPKG
+
+The `dpkg -r` command removes an installed package.
+
+Example:
+
+```bash
+sudo dpkg -r nginx
+```
+
+This removes the package but generally leaves its configuration files.
+
+### 4. Understanding DPKG Dependencies
+
+DPKG does not automatically download and resolve missing dependencies.
+
+If a package installation fails because of missing dependencies, APT can help resolve the problem.
+
+Command:
+
+```bash
+sudo apt --fix-broken install
+```
+
+This asks APT to fix broken package dependencies or complete interrupted package installations.
+
+### 5. Difference Between APT and DPKG
+
+| APT | DPKG |
+|---|---|
+| High-level package manager | Low-level package manager |
+| Uses configured repositories | Works directly with local `.deb` files |
+| Automatically handles dependencies | Does not automatically resolve dependencies |
+| Can install, update and remove packages | Can install, inspect and remove packages |
+
+### 6. Importance in DevOps
+
+DPKG is useful when administrators need to install software distributed as individual `.deb` files.
+
+APT and DPKG work together to help administrators manage software installations and troubleshoot package-related problems.
+
+## 4.8 Package Maintenance and Security Updates
+
+Package maintenance involves keeping installed software updated, secure and functioning correctly.
+
+Linux administrators must regularly maintain software packages to protect servers against security vulnerabilities, fix bugs and improve system performance.
+
+### 1. Understanding Security Updates
+
+Security updates are software updates released to fix vulnerabilities that could expose a system to security threats.
+
+For example, if a security vulnerability is discovered in Nginx, Ubuntu may release an update to address the problem.
+
+Installing security updates helps protect servers from known vulnerabilities.
+
+### 2. Checking Available Updates
+
+To check which installed packages have newer versions available, use:
+
+```bash
+apt list --upgradable
+```
+
+This displays packages that can be upgraded.
+
+### 3. Understanding Automatic Updates
+
+Ubuntu supports automatic package maintenance through a feature called unattended upgrades.
+
+Unattended upgrades can automatically install configured package updates, including security updates.
+
+The configuration file can be inspected using:
+
+```bash
+cat /etc/apt/apt.conf.d/20auto-upgrades
+```
+
+Example output:
+
+```text
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
+```
+
+Explanation:
+
+- `Update-Package-Lists "1"` enables automatic refreshing of package information.
+- `Unattended-Upgrade "1"` enables automatic unattended package upgrades.
+
+The actual updates performed depend on the unattended-upgrades configuration.
+
+### 4. Importance of Automatic Updates
+
+Automatic updates help administrators:
+
+- Keep software security patches current.
+- Reduce manual maintenance work.
+- Maintain system reliability.
+- Reduce exposure to known vulnerabilities.
+
+However, automatic updates must be managed carefully on production servers.
+
+### 5. Package Maintenance in DevOps
+
+For the Atlas project, package maintenance is important because the server depends on several software components, including:
+
+- Nginx.
+- Python.
+- PostgreSQL.
+- Docker.
+- Git.
+
+Before applying updates to production systems, DevOps engineers should consider:
+
+1. Backing up important data.
+2. Testing updates in a development or staging environment.
+3. Checking application compatibility.
+4. Reviewing packages scheduled for upgrade.
+5. Planning maintenance windows where necessary.
+
+This helps prevent unexpected service interruptions.
+
+## 4.9 Package Management Troubleshooting and Verification
+
+Package management troubleshooting involves identifying and resolving problems that occur during software installation, removal, upgrades and configuration.
+
+Linux administrators use different commands to inspect package status and identify package-related problems.
+
+### 1. Checking Package Installation Status
+
+To check whether a particular package is installed, use:
+
+```bash
+dpkg -s nginx
+```
+
+This displays information about the package, including its installation status and version.
+
+### 2. Listing Installed Packages
+
+To display installed packages, use:
+
+```bash
+dpkg -l
+```
+
+This provides a list of packages known to DPKG and their installation status.
+
+### 3. Checking for Broken Package Dependencies
+
+Sometimes package installations or upgrades may be interrupted, leaving dependencies unresolved.
+
+The following command helps APT identify and fix broken dependencies:
+
+```bash
+sudo apt --fix-broken install
+```
+
+### 4. Auditing Package Installation
+
+The `dpkg --audit` command checks for packages that are partially installed or improperly configured.
+
+Command:
+
+```bash
+dpkg --audit
+```
+
+If the command produces no output, it means the audit found no package problems to report.
+
+### 5. Checking Package Management History
+
+Administrators can inspect previous APT commands and package operations.
+
+For example:
+
+```bash
+history | grep apt
+```
+
+This searches the current shell's command history for commands containing `apt`.
+
+For a record of package transactions, administrators can also inspect:
+
+```bash
+less /var/log/apt/history.log
+```
+
+### 6. Importance in DevOps
+
+Package troubleshooting is important when maintaining the Atlas server because software installation and upgrades can sometimes fail.
+
+A DevOps engineer should be able to:
+
+- Verify whether software is installed.
+- Identify broken package dependencies.
+- Inspect package installation history.
+- Check for partially configured packages.
+- Resolve package management errors.
+
+Regular verification helps maintain a stable and reliable Linux environment.
+
+# 5. System Services and systemd
+
+## 5.1 Introduction to System Services
+
+A system service is a program that runs in the background to perform specific tasks and provide functionality to the operating system or other applications.
+
+Examples in the Atlas project include:
+
+- **Nginx:** Handles incoming web requests and acts as a reverse proxy.
+- **PostgreSQL:** Manages database operations.
+- **SSH:** Allows secure remote access to the server.
+
+## 5.2 Understanding Daemons
+
+A daemon is a background process that runs without requiring direct interaction from the user.
+
+Examples:
+- `nginx` – Web server daemon.
+- `postgresql` – Database service.
+- `sshd` – Secure Shell daemon.
+
+## 5.3 Understanding systemd
+
+systemd is the system and service manager used by Ubuntu. It manages system startup and controls services running on the machine.
+
+The `systemctl` command is used to communicate with systemd and manage services.
+
+## 5.4 Checking Service Status
+
+Command:
+
+```bash
+sudo systemctl status nginx
+```
+
+This displays information about the Nginx service, including whether it is running, inactive, or failed.
+
+Common states:
+
+| State | Meaning |
+|---|---|
+| active (running) | Service is currently running |
+| inactive (dead) | Service is not running |
+| failed | Service encountered an error |
+| active (exited) | Service completed its task but has no running process |
+
+## 5.5 Starting and Stopping Services
+
+Start a service:
+
+```bash
+sudo systemctl start nginx
+```
+
+Stop a service:
+
+```bash
+sudo systemctl stop nginx
+```
+
+Restart a service:
+
+```bash
+sudo systemctl restart nginx
+```
+
+Reload a service:
+
+```bash
+sudo systemctl reload nginx
+```
+
+**Difference between restart and reload:**
+
+- Restart stops and starts the service again.
+- Reload applies supported configuration changes without a full service restart.
+
+Before reloading Nginx, test its configuration:
+
+```bash
+sudo nginx -t
+```
+
+If the test succeeds:
+
+```bash
+sudo systemctl reload nginx
+```
+
+## 5.6 Enabling and Disabling Services
+
+Enable automatic startup:
+
+```bash
+sudo systemctl enable nginx
+```
+
+Disable automatic startup:
+
+```bash
+sudo systemctl disable nginx
+```
+
+Enable and start immediately:
+
+```bash
+sudo systemctl enable --now nginx
+```
+
+**Important distinction:**
+
+- Active means the service is currently running.
+- Enabled means the service is configured to start automatically during system boot.
+
+## 5.7 Checking Service States
+
+Check whether a service is running:
+
+```bash
+systemctl is-active nginx
+```
+
+Check whether a service is enabled:
+
+```bash
+systemctl is-enabled nginx
+```
+
+These commands help administrators quickly verify the current state and boot configuration of services.
+
+## 5.8 Reloading systemd Configuration
+
+When a systemd unit file is created, modified, or deleted, systemd may need to reload its configuration.
+
+Command:
+
+```bash
+sudo systemctl daemon-reload
+```
+
+This reloads systemd's unit-file configuration. It does not automatically restart running services.
+
+## 5.9 Systemd Unit File Locations
+
+Common locations for system-wide unit files include:
+
+- `/etc/systemd/system/` – Administrator-created or locally customized unit files.
+- `/usr/lib/systemd/system/` – Unit files installed by software packages on many systems.
+
+## 5.10 Practical Importance in Project Atlas
+
+Atlas depends on services such as Nginx and PostgreSQL to operate correctly.
+
+A DevOps engineer should be able to:
+
+1. Check whether Nginx and PostgreSQL are running.
+2. Start a service that is inactive.
+3. Restart a service when necessary.
+4. Reload Nginx after supported configuration changes.
+5. Enable important services to start automatically after reboot.
+6. Investigate services that have failed.
+
+**Conclusion:** Understanding systemd allows administrators to control, monitor, and troubleshoot services that keep Linux servers and applications running.
