@@ -2939,7 +2939,7 @@ Regular verification helps maintain a stable and reliable Linux environment.
 
 A system service is a program that runs in the background to perform specific tasks and provide functionality to the operating system or other applications.
 
-Examples in the Atlas project include:
+Examples in the Atlas project:
 
 - **Nginx:** Handles incoming web requests and acts as a reverse proxy.
 - **PostgreSQL:** Manages database operations.
@@ -2958,57 +2958,50 @@ Examples:
 
 systemd is the system and service manager used by Ubuntu. It manages system startup and controls services running on the machine.
 
-The `systemctl` command is used to communicate with systemd and manage services.
+The `systemctl` command communicates with systemd to manage services.
 
 ## 5.4 Checking Service Status
-
-Command:
 
 ```bash
 sudo systemctl status nginx
 ```
 
-This displays information about the Nginx service, including whether it is running, inactive, or failed.
+Displays information about Nginx, including its current state, process information and recent log messages.
 
-Common states:
+Common service states:
 
 | State | Meaning |
 |---|---|
-| active (running) | Service is currently running |
-| inactive (dead) | Service is not running |
-| failed | Service encountered an error |
-| active (exited) | Service completed its task but has no running process |
+| `active (running)` | Service is currently running |
+| `inactive (dead)` | Service is not running |
+| `failed` | Service encountered an error |
+| `active (exited)` | Service's startup task completed; no running main process is indicated |
 
-## 5.5 Starting and Stopping Services
+## 5.5 Starting, Stopping and Restarting Services
 
-Start a service:
-
+**Start a service:**
 ```bash
 sudo systemctl start nginx
 ```
+Starts Nginx immediately.
 
-Stop a service:
-
+**Stop a service:**
 ```bash
 sudo systemctl stop nginx
 ```
+Stops Nginx immediately.
 
-Restart a service:
-
+**Restart a service:**
 ```bash
 sudo systemctl restart nginx
 ```
+Stops and starts Nginx again.
 
-Reload a service:
-
+**Reload a service:**
 ```bash
 sudo systemctl reload nginx
 ```
-
-**Difference between restart and reload:**
-
-- Restart stops and starts the service again.
-- Reload applies supported configuration changes without a full service restart.
+Applies supported configuration changes without a full service restart.
 
 Before reloading Nginx, test its configuration:
 
@@ -3024,39 +3017,34 @@ sudo systemctl reload nginx
 
 ## 5.6 Enabling and Disabling Services
 
-Enable automatic startup:
-
+**Enable automatic startup:**
 ```bash
 sudo systemctl enable nginx
 ```
 
-Disable automatic startup:
-
+**Disable automatic startup:**
 ```bash
 sudo systemctl disable nginx
 ```
 
-Enable and start immediately:
-
+**Enable and start immediately:**
 ```bash
 sudo systemctl enable --now nginx
 ```
 
-**Important distinction:**
+Important distinction:
 
-- Active means the service is currently running.
-- Enabled means the service is configured to start automatically during system boot.
+- **Active:** The service is currently running.
+- **Enabled:** The service is configured to start automatically during system boot.
 
 ## 5.7 Checking Service States
 
-Check whether a service is running:
-
+**Check whether a service is running:**
 ```bash
 systemctl is-active nginx
 ```
 
-Check whether a service is enabled:
-
+**Check whether a service is enabled:**
 ```bash
 systemctl is-enabled nginx
 ```
@@ -3065,24 +3053,141 @@ These commands help administrators quickly verify the current state and boot con
 
 ## 5.8 Reloading systemd Configuration
 
-When a systemd unit file is created, modified, or deleted, systemd may need to reload its configuration.
-
-Command:
-
 ```bash
 sudo systemctl daemon-reload
 ```
 
-This reloads systemd's unit-file configuration. It does not automatically restart running services.
+This tells systemd to reload its unit-file configuration after unit files have been created, modified or deleted.
+
+It does not automatically restart running services.
 
 ## 5.9 Systemd Unit File Locations
 
 Common locations for system-wide unit files include:
 
 - `/etc/systemd/system/` – Administrator-created or locally customized unit files.
-- `/usr/lib/systemd/system/` – Unit files installed by software packages on many systems.
+- `/usr/lib/systemd/system/` – Unit files installed by software packages on many Linux systems.
 
-## 5.10 Practical Importance in Project Atlas
+## 5.10 Managing Failed Services
+
+When a service fails, an administrator should investigate the cause before attempting to restart it.
+
+**Step 1: Check service status**
+```bash
+sudo systemctl status nginx
+```
+
+**Step 2: View the latest 20 log entries**
+```bash
+sudo journalctl -u nginx -n 20
+```
+
+**Step 3: Follow logs in real time**
+```bash
+sudo journalctl -u nginx -f
+```
+
+Press `Ctrl + C` to stop following the logs.
+
+**Step 4: Restart after resolving the problem**
+```bash
+sudo systemctl restart nginx
+```
+
+## 5.11 Understanding journalctl
+
+`journalctl` is a command used to view and examine logs collected by the systemd journal.
+
+**1. Display available Nginx logs**
+```bash
+sudo journalctl -u nginx
+```
+Displays available journal entries for Nginx.
+
+**2. Display the latest 20 Nginx log entries**
+```bash
+sudo journalctl -u nginx -n 20
+```
+Displays the 20 most recent entries.
+
+**3. Follow Nginx logs in real time**
+```bash
+sudo journalctl -u nginx -f
+```
+Continuously displays new log entries as they occur.
+
+**4. Display Nginx logs from the current boot**
+```bash
+sudo journalctl -u nginx -b
+```
+
+**5. Display Nginx logs from the previous boot**
+```bash
+sudo journalctl -u nginx -b -1
+```
+
+**6. Display Nginx error-level messages**
+```bash
+sudo journalctl -u nginx -p err
+```
+
+**7. Display system warning-level messages and more serious messages**
+```bash
+sudo journalctl -p warning
+```
+
+### 5.12 Understanding Journal Priority Levels
+
+| Priority | Meaning |
+|---|---|
+| `emerg` | Emergency |
+| `alert` | Immediate action required |
+| `crit` | Critical condition |
+| `err` | Error |
+| `warning` | Warning |
+| `notice` | Normal but important |
+| `info` | Informational |
+| `debug` | Debugging details |
+
+When filtering with `-p`, the selected priority and more severe priorities are included.
+
+## 5.13 Atlas Practical: Service Verification
+
+The following practical activities were performed on the Atlas Ubuntu server.
+
+**Nginx verification:**
+```bash
+sudo systemctl status nginx
+```
+
+Observed:
+- Service state: `active (running)`.
+- Service configuration: `enabled`.
+- Nginx process was running successfully.
+
+**PostgreSQL verification:**
+```bash
+sudo systemctl status postgresql
+```
+
+The PostgreSQL service showed `active (exited)`. This is possible for a service that starts and manages database clusters through a separate process.
+
+The actual database cluster was verified using:
+
+```bash
+pg_lsclusters
+```
+
+Observed:
+- PostgreSQL version: 18.
+- Cluster: `main`.
+- Port: `5432`.
+- Status: `online`.
+- Owner: `postgres`.
+
+This confirmed that the PostgreSQL database cluster was online.
+
+## 5.14 Practical Importance in Project Atlas
 
 Atlas depends on services such as Nginx and PostgreSQL to operate correctly.
 
@@ -3090,9 +3195,371 @@ A DevOps engineer should be able to:
 
 1. Check whether Nginx and PostgreSQL are running.
 2. Start a service that is inactive.
-3. Restart a service when necessary.
+3. Stop or restart a service when necessary.
 4. Reload Nginx after supported configuration changes.
 5. Enable important services to start automatically after reboot.
 6. Investigate services that have failed.
+7. Read and interpret system logs.
 
-**Conclusion:** Understanding systemd allows administrators to control, monitor, and troubleshoot services that keep Linux servers and applications running.
+**Conclusion:** Understanding systemd and journalctl allows administrators to control, monitor and troubleshoot the services that keep Linux servers and applications running.   
+
+# 6. SYSTEM LOGS AND TROUBLESHOOTING
+
+## 6.1 Introduction to System Logs
+
+System logs are records of activities, events, warnings and errors that happen inside a Linux operating system.
+
+They help system administrators and DevOps engineers understand what is happening on a computer or server.
+
+### Importance of System Logs
+
+1. Identify errors and system failures.
+2. Troubleshoot problems.
+3. Monitor system activities.
+4. Investigate failed login attempts.
+5. Check whether services are working correctly.
+6. Monitor application behaviour.
+
+### Types of Log Information
+
+- Informational logs: Record normal system activities.
+- Warning logs: Indicate potential problems.
+- Error logs: Record problems that have occurred.
+- Authentication logs: Record login and authentication activities.
+- Service logs: Record activities involving system services.
+
+## 6.2 Important Linux Log Locations
+
+Most traditional Linux log files are stored in:
+
+`/var/log`
+
+Important log files include:
+
+| Log location | Purpose |
+|---|---|
+| `/var/log/syslog` | General system messages on Ubuntu |
+| `/var/log/auth.log` | Authentication and login activities |
+| `/var/log/kern.log` | Kernel messages |
+| `/var/log/apt/` | Package management activities |
+| `/var/log/nginx/` | Nginx access and error logs |
+| `/var/log/postgresql/` | PostgreSQL log files |
+| `/var/log/boot.log` | Boot-related messages |
+| `/var/log/dpkg.log` | Package installation and removal records |
+
+Some logs may be available through the systemd journal instead of traditional text files.
+
+### Practical Commands
+
+List available log files:
+
+`ls /var/log`
+
+Display detailed information:
+
+`ls -lah /var/log`
+
+## 6.3 Reading Log Files
+
+### Using cat
+
+Displays the contents of a file:
+
+`cat /var/log/syslog`
+
+### Using less
+
+Allows you to read a file page by page:
+
+`sudo less /var/log/syslog`
+
+### Using tail
+
+Displays the last lines of a file:
+
+`sudo tail -n 20 /var/log/syslog`
+
+### Using tail -f
+
+Continuously monitors new log entries:
+
+`sudo tail -f /var/log/syslog`
+
+Press `Ctrl + C` to stop monitoring.
+
+## 6.4 Searching and Filtering Logs with grep
+
+`grep` is a Linux command used to search for specific words or patterns inside files.
+
+Examples:
+
+Search for errors:
+
+`sudo grep -i "error" /var/log/syslog`
+
+Search for failed authentication messages:
+
+`sudo grep -i "failed" /var/log/auth.log`
+
+Search for Nginx-related messages:
+
+`sudo grep -i "nginx" /var/log/syslog`
+
+The `-i` option makes the search case-insensitive.
+
+### Combining Commands with Pipes
+
+Example:
+
+`sudo tail -n 50 /var/log/syslog | grep -i "error"`
+
+This displays matching error messages from the last 50 lines of the system log.
+
+## 6.5 Viewing System Logs with journalctl
+
+`journalctl` is a command used to view and examine logs collected by systemd.
+
+Important commands:
+
+| Command | Purpose |
+|---|---|
+| `sudo journalctl` | View system journal entries |
+| `sudo journalctl -n 20` | View latest 20 entries |
+| `sudo journalctl -u nginx` | View Nginx service logs |
+| `sudo journalctl -b` | View logs from current boot |
+| `sudo journalctl -b -1` | View logs from previous boot |
+| `sudo journalctl -p err` | View error-level and more severe messages |
+| `sudo journalctl -f` | Follow new journal entries |
+| `sudo journalctl -u nginx -n 20` | View latest 20 Nginx journal entries |
+
+### Difference Between systemctl and journalctl
+
+- `systemctl` manages services.
+- `journalctl` views system and service logs.
+
+Example:
+
+`sudo systemctl status nginx`
+
+Checks the Nginx service status.
+
+`sudo journalctl -u nginx`
+
+Displays Nginx journal logs.
+
+## 6.6 Troubleshooting Linux Services
+
+Troubleshooting is the process of identifying, investigating and correcting problems in a computer system or application.
+
+A DevOps engineer should investigate the cause of a problem before taking corrective action.
+
+### General Troubleshooting Process
+
+1. Check the service status.
+2. Examine the service logs.
+3. Identify the error.
+4. Investigate the underlying cause.
+5. Correct the problem.
+6. Restart or reload the service if necessary.
+7. Verify that the service works correctly.
+
+### Useful Commands
+
+Check Nginx:
+
+`sudo systemctl status nginx`
+
+View Nginx logs:
+
+`sudo journalctl -u nginx -n 30`
+
+Test Nginx configuration:
+
+`sudo nginx -t`
+
+Check PostgreSQL:
+
+`sudo systemctl status postgresql`
+
+View PostgreSQL journal entries:
+
+`sudo journalctl -u postgresql -n 30`
+
+## 6.7 Nginx Access Logs and Error Logs
+
+Nginx maintains two important types of logs.
+
+### A. Access Log
+
+Location:
+
+`/var/log/nginx/access.log`
+
+Records HTTP requests made to the web server.
+
+Examples:
+- Users visiting a website.
+- Requests sent to an API.
+- HTTP response status codes such as 200, 404 and 500.
+
+Command:
+
+`sudo tail -n 20 /var/log/nginx/access.log`
+
+### B. Error Log
+
+Location:
+
+`/var/log/nginx/error.log`
+
+Records problems encountered by Nginx.
+
+Examples:
+- Connection failures to the backend.
+- Configuration errors.
+- Permission problems.
+- Upstream server errors.
+
+Command:
+
+`sudo tail -n 20 /var/log/nginx/error.log`
+
+Monitor new errors:
+
+`sudo tail -f /var/log/nginx/error.log`
+
+### Difference
+
+- Access log: Records requests received by Nginx.
+- Error log: Records problems encountered while processing requests.
+
+## 6.8 Practical Atlas Troubleshooting
+
+### Scenario
+
+The Atlas Notes API is not responding.
+
+The objective is to identify whether the problem is caused by Nginx, Gunicorn or the Flask application.
+
+### Step 1: Check Nginx status
+
+`sudo systemctl status nginx`
+
+### Step 2: Inspect Nginx error logs
+
+`sudo tail -n 30 /var/log/nginx/error.log`
+
+### Step 3: Test the Flask backend directly
+
+`curl -I http://127.0.0.1:5000`
+
+### Step 4: Check whether a process is listening on port 5000
+
+`sudo ss -ltnp | grep :5000`
+
+### Step 5: Test the complete Nginx reverse proxy connection
+
+`curl -i http://127.0.0.1`
+
+Expected Atlas response:
+
+`{"message":"Atlas Notes API is running"}`
+
+### Practical Results
+
+During the Atlas troubleshooting exercise:
+
+- Nginx was confirmed as active and running.
+- No recent entries were displayed in the Nginx error log.
+- Flask responded successfully on port 5000.
+- Gunicorn was listening on `127.0.0.1:5000`.
+- Nginx successfully forwarded requests to the Flask backend.
+- The Atlas Notes API returned its expected response.
+
+This practical demonstrated how to investigate a web application systematically instead of restarting services without identifying the cause.
+
+## 6.9 Log Rotation
+
+Log rotation is the process of managing log files by archiving older logs, creating new ones and optionally compressing previous logs.
+
+It prevents log files from growing indefinitely and consuming excessive disk space.
+
+Linux commonly uses a utility called `logrotate`.
+
+### Example of Rotated Logs
+
+- `auth.log` — current log.
+- `auth.log.1` — previous log.
+- `auth.log.2.gz` — older compressed log.
+- `auth.log.3.gz` — another older compressed log.
+
+### Logrotate Configuration
+
+Main configuration file:
+
+`/etc/logrotate.conf`
+
+Application-specific configurations:
+
+`/etc/logrotate.d/`
+
+Commands:
+
+Display the main configuration:
+
+`cat /etc/logrotate.conf`
+
+List application-specific configurations:
+
+`ls /etc/logrotate.d/`
+
+### Important Logrotate Directives
+
+| Directive | Meaning |
+|---|---|
+| `weekly` | Rotate logs weekly by default |
+| `rotate 4` | Keep four rotated log files |
+| `create` | Create a new empty log file after rotation |
+| `compress` | Compress rotated logs when enabled |
+| `include` | Load additional configuration files |
+
+Individual application configurations may override global settings.
+
+## 6.10 System Resource Monitoring
+
+System resource monitoring helps administrators identify resource-related problems.
+
+Important commands:
+
+| Command | Purpose |
+|---|---|
+| `df -h` | Check disk space |
+| `free -h` | Check RAM and swap memory |
+| `uptime` | Check system uptime and load averages |
+| `top` | Monitor running processes and resource usage |
+| `ps aux` | Display running processes |
+
+### Important Differences
+
+- `df -h` checks disk usage.
+- `free -h` checks memory usage.
+- `uptime` displays how long the system has been running and its load averages.
+
+## 6.11 Best Practices for System Logs and Troubleshooting
+
+1. Monitor system logs regularly.
+2. Investigate errors instead of ignoring them.
+3. Use `journalctl` to examine service-related logs.
+4. Use log rotation to manage log file sizes.
+5. Protect sensitive authentication logs.
+6. Avoid deleting important logs without a proper reason.
+7. Check service status before restarting services.
+8. Verify that applications work after troubleshooting.
+
+## 6.12 Section Summary
+
+System logs provide important information about activities, errors and events occurring inside Linux.
+
+The ability to read, search and interpret logs is essential for system administration and DevOps.
+
+In Project Atlas, these skills were applied to investigate Nginx, Gunicorn and Flask, verify the reverse proxy connection and understand how Linux manages log files.
