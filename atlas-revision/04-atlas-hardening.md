@@ -5,6 +5,7 @@
 # 3. UFW Firewall Configuration
 # 4. Practical Verification of Ufw
 # 5. SSH (Secure Shell) and Key-Based Authentication
+# 6.INSTALLING AND CONFIGURING NGINX AS A REVERSE PROXY
 
 ## 1. Introduction to Server Hardening
 
@@ -741,3 +742,881 @@ By studying SSH, we understand:
 - How to secure SSH authentication.
 
 **Atlas security objective:** Configure the server to accept verified SSH key-based authentication and disable password-based SSH login only after successful testing.
+
+# PROJECT ATLAS
+# 6.INSTALLING AND CONFIGURING NGINX AS A REVERSE PROXY
+
+## 1. Introduction
+
+### What is Nginx?
+
+Nginx (pronounced Engine-X) is an open-source web server that can also function as a reverse proxy, load balancer and HTTP cache.
+
+In DevOps, Nginx is commonly used to receive requests from users and forward those requests to backend applications.
+
+For example, imagine that we have developed a web application using Python Flask. The application runs on port 5000, but we want users to access it through a web browser using the server's IP address.
+
+Instead of allowing users to communicate directly with the application server, we can place Nginx in front of it.
+
+Nginx receives the requests and forwards them to the application.
+
+### What is a web server?
+
+A web server is software that receives HTTP or HTTPS requests from clients, such as web browsers, and returns responses.
+
+For example, when someone enters a website address into a browser, the browser sends a request to a web server.
+
+Nginx can receive that request and return a web page or forward it to another application.
+
+### What is a reverse proxy?
+
+A reverse proxy is a server that receives requests from clients and forwards those requests to one or more backend servers.
+
+Think of it as a receptionist in an organisation.
+
+Visitors do not go directly to every department. They first meet the receptionist, who directs them to the appropriate department.
+
+In the same way, Nginx receives requests and forwards them to the appropriate backend application.
+
+## 2. Understanding the Atlas Architecture
+
+Our Atlas project uses the following components:
+
+1. Nginx: Receives incoming HTTP requests.
+2. Gunicorn: Runs the Python Flask application.
+3. Flask: Contains the application logic.
+4. PostgreSQL: Stores application data.
+
+### Request flow
+
+A typical request follows this path:
+
+Client browser → Nginx → Gunicorn → Flask application → PostgreSQL.
+
+The response travels back through the application server and Nginx to the client.
+
+### Understanding the ports
+
+| Port | Service | Purpose |
+|---|---|---|
+| 22 | SSH | Remote server administration |
+| 80 | HTTP | Web traffic |
+| 443 | HTTPS | Secure web traffic |
+| 5000 | Gunicorn | Atlas application server |
+| 5432 | PostgreSQL | Database connections |
+
+These are conventional ports. Individual services can be configured to use different ports.
+
+## 3. Learning Objectives
+
+At the end of this practical, a beginner should be able to:
+
+1. Explain what Nginx is.
+2. Explain the meaning of a reverse proxy.
+3. Install Nginx on Ubuntu.
+4. Check whether Nginx is running.
+5. Understand basic Nginx configuration.
+6. Configure a basic web server.
+7. Understand how Nginx forwards requests to a backend application.
+8. Test Nginx using a browser and command-line tools.
+9. Troubleshoot basic Nginx problems.
+
+## 4. Requirements
+
+Before starting, ensure that you have:
+
+- An Ubuntu virtual machine or server.
+- A working internet connection.
+- Administrative access through sudo.
+- SSH access if managing the machine remotely.
+- UFW configured to allow the required web traffic.
+- Basic knowledge of Linux commands and networking.
+
+## 5. Installing Nginx on Ubuntu
+
+### Step 1: Update the package list
+
+Before installing software, it is good practice to update Ubuntu's package information.
+
+Command:
+
+```bash
+sudo apt update
+```
+
+Explanation:
+
+- `sudo`: Runs the command with administrative privileges.
+- `apt`: Ubuntu's package management tool.
+- `update`: Refreshes the local list of available software packages and their versions.
+
+Important: `apt update` does not upgrade all installed software. It refreshes package information.
+
+### Step 2: Install Nginx
+
+Command:
+
+```bash
+sudo apt install nginx -y
+```
+
+Explanation:
+
+- `sudo`: Requests administrative privileges.
+- `apt`: Manages software packages.
+- `install`: Tells Ubuntu to install software.
+- `nginx`: Specifies the software we want to install.
+- `-y`: Automatically answers yes to confirmation prompts.
+
+After installation, Ubuntu normally starts the Nginx service.
+
+### Step 3: Check the Nginx service
+
+Command:
+
+```bash
+sudo systemctl status nginx
+```
+
+Explanation:
+
+- `sudo`: Runs the command with administrative privileges.
+- `systemctl`: Manages services through systemd.
+- `status`: Displays the current state of a service.
+- `nginx`: Identifies the service we want to inspect.
+
+Expected result:
+
+```text
+Active: active (running)
+```
+
+This indicates that the Nginx service is running.
+
+Other useful service commands:
+
+Check whether Nginx is running:
+
+```bash
+systemctl is-active nginx
+```
+
+Start Nginx:
+
+```bash
+sudo systemctl start nginx
+```
+
+Stop Nginx:
+
+```bash
+sudo systemctl stop nginx
+```
+
+Restart Nginx:
+
+```bash
+sudo systemctl restart nginx
+```
+
+Enable Nginx to start automatically when Ubuntu boots:
+
+```bash
+sudo systemctl enable nginx
+```
+
+## 6. Understanding the Nginx Directory Structure
+
+After installation, Ubuntu stores Nginx configuration files in specific directories.
+
+Important locations include:
+
+| Directory or file | Purpose |
+|---|---|
+| `/etc/nginx/` | Main Nginx configuration directory |
+| `/etc/nginx/nginx.conf` | Main Nginx configuration file |
+| `/etc/nginx/sites-available/` | Stores available website configurations |
+| `/etc/nginx/sites-enabled/` | Contains enabled website configurations, commonly through symbolic links |
+| `/var/www/html/` | Default website document directory |
+| `/var/log/nginx/` | Stores Nginx access and error logs |
+
+### Understanding sites-available and sites-enabled
+
+`sites-available` contains website configurations that can be enabled.
+
+`sites-enabled` contains configurations that Nginx is configured to load, commonly through symbolic links to files in `sites-available`.
+
+This separation makes it easier to manage multiple websites.
+
+## 7. Configuring the Ubuntu Firewall
+
+Nginx needs permission to receive incoming web traffic.
+
+If UFW is enabled, HTTP traffic must be allowed through the firewall.
+
+Command:
+
+```bash
+sudo ufw allow 'Nginx HTTP'
+```
+
+Explanation:
+
+- `sudo`: Requests administrative privileges.
+- `ufw`: Opens the Uncomplicated Firewall management tool.
+- `allow`: Creates a rule permitting specified traffic.
+- `'Nginx HTTP'`: Selects the predefined UFW application profile for Nginx HTTP traffic.
+
+Check the firewall:
+
+```bash
+sudo ufw status
+```
+
+This displays the active firewall rules.
+
+For Atlas, SSH access must remain allowed so that remote administration is not interrupted.
+
+## 8. Testing the Default Nginx Web Page
+
+After installation, we should test whether Nginx is responding to HTTP requests.
+
+Command:
+
+```bash
+curl -I http://127.0.0.1
+```
+
+Explanation:
+
+- `curl`: Sends requests to a server from the command line.
+- `-I`: Requests the HTTP response headers only.
+- `http://`: Specifies the HTTP protocol.
+- `127.0.0.1`: Refers to the local machine.
+
+Expected response may include:
+
+```text
+HTTP/1.1 200 OK
+Server: nginx
+```
+
+The `200 OK` response indicates that the HTTP request succeeded.
+
+You can also open the browser on another machine and enter:
+
+```text
+http://YOUR_VM_IP
+```
+
+Replace `YOUR_VM_IP` with the actual IP address of your Ubuntu VM.
+
+The default Nginx welcome page should appear if the default website configuration is enabled.
+
+## 9. Understanding the Nginx Configuration File
+
+Nginx uses configuration files to determine how it handles incoming requests.
+
+A basic server block looks like this:
+
+```nginx
+server {
+    listen 80;
+    server_name YOUR_VM_IP;
+
+    location / {
+        root /var/www/html;
+        index index.html;
+    }
+}
+```
+
+### Explanation of each directive
+
+**server**
+
+Defines a server block containing the configuration for a particular website or virtual server.
+
+**listen 80**
+
+Tells Nginx to listen for incoming HTTP connections on port 80.
+
+**server_name**
+
+Specifies the hostname or IP address associated with the server block.
+
+**location /**
+
+Defines how Nginx handles requests whose URL path matches `/`.
+
+**root /var/www/html**
+
+Specifies the directory from which Nginx serves website files.
+
+**index index.html**
+
+Specifies the default file Nginx should look for when a directory is requested.
+
+## 10. Creating a Placeholder Web Page
+
+A placeholder page is a simple temporary page used to confirm that the web server is working.
+
+For example, we can create a basic HTML page.
+
+First, create the file:
+
+```bash
+sudo nano /var/www/html/index.html
+```
+
+Explanation:
+
+- `sudo`: Provides administrative privileges.
+- `nano`: Opens the Nano text editor.
+- `/var/www/html/index.html`: Specifies the location and name of the HTML file.
+
+Add the following HTML:
+
+```html
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Atlas Platform</title>
+</head>
+<body>
+    <h1>Welcome to Atlas Platform</h1>
+    <p>Our Nginx web server is running successfully.</p>
+</body>
+</html>
+```
+
+Save the file in Nano using:
+
+- Ctrl + O to write the file.
+- Enter to confirm the filename.
+- Ctrl + X to exit.
+
+Now open the VM's IP address in a browser.
+
+The Atlas placeholder page should appear.
+
+This confirms that Nginx can serve a basic website.
+
+## 11. Configuring Nginx as a Reverse Proxy
+
+After understanding the basic web server configuration, we can configure Nginx to forward requests to our backend application.
+
+For Atlas, our application runs through Gunicorn.
+
+Our previously inspected application listener was:
+
+```text
+127.0.0.1:5000
+```
+
+This means Gunicorn listens on port 5000 on the local machine.
+
+A reverse proxy configuration can look like this:
+
+```nginx
+server {
+    listen 80;
+    server_name YOUR_VM_IP;
+
+    location / {
+        proxy_pass http://127.0.0.1:5000;
+
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+```
+
+### Explanation
+
+**proxy_pass**
+
+Forwards the incoming request to the backend application.
+
+In this example:
+
+```nginx
+proxy_pass http://127.0.0.1:5000;
+```
+
+Nginx forwards requests to the application running on localhost, port 5000.
+
+**proxy_set_header Host $host**
+
+Passes the original host information to the backend application.
+
+**proxy_set_header X-Real-IP $remote_addr**
+
+Passes the client's IP address to the backend.
+
+**proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for**
+
+Preserves the client IP information across proxy layers.
+
+**proxy_set_header X-Forwarded-Proto $scheme**
+
+Passes the original request protocol, such as HTTP or HTTPS.
+
+Important: The example uses port 5000 because that was the Atlas application listener previously observed. Always verify the actual backend address before applying a configuration.
+
+## 12. Enabling an Nginx Website Configuration
+
+On Ubuntu, website configurations are commonly enabled by creating a symbolic link from `sites-available` into `sites-enabled`.
+
+Example:
+
+```bash
+sudo ln -s /etc/nginx/sites-available/atlas /etc/nginx/sites-enabled/
+```
+
+Explanation:
+
+- `sudo`: Administrative privileges.
+- `ln`: Creates links between files.
+- `-s`: Creates a symbolic link.
+- First path: The configuration file we want to enable.
+- Second path: The directory where enabled configurations are stored.
+
+Do not run this blindly if the link or configuration already exists. Inspect the current setup first.
+
+## 13. Testing the Nginx Configuration
+
+Before reloading Nginx, test its configuration.
+
+Command:
+
+```bash
+sudo nginx -t
+```
+
+Explanation:
+
+- `sudo`: Runs the command with administrative privileges.
+- `nginx`: Runs the Nginx command-line program.
+- `-t`: Tests the configuration for syntax errors and attempts to open referenced files.
+
+Expected output:
+
+```text
+syntax is ok
+test is successful
+```
+
+If the configuration test succeeds, reload Nginx:
+
+```bash
+sudo systemctl reload nginx
+```
+
+Explanation:
+
+- `sudo`: Administrative privileges.
+- `systemctl`: Manages system services.
+- `reload`: Asks the service to reload its configuration without a full restart.
+- `nginx`: Specifies the service.
+
+Reloading is generally preferable when you only need to apply configuration changes and the service supports a graceful reload.
+
+## 14. Verifying the Reverse Proxy
+
+Test the local HTTP endpoint:
+
+```bash
+curl -i http://127.0.0.1
+```
+
+Then test using the VM's IP address:
+
+```bash
+curl -i http://YOUR_VM_IP
+```
+
+Explanation:
+
+- `curl`: Sends an HTTP request.
+- `-i`: Displays response headers and the response body.
+- `http://`: Uses HTTP.
+- `YOUR_VM_IP`: The actual network IP address of the VM.
+
+For the reverse proxy configuration, a successful response containing the Atlas API message confirms that the request reached the backend application through Nginx.
+
+The placeholder page and the reverse-proxy response are two different testing stages. When the proxy configuration replaces the placeholder server configuration, the API response should be returned instead.
+
+## 15. Troubleshooting Common Nginx Problems
+
+| Problem | Possible cause | Useful command |
+|---|---|---|
+| Nginx is not running | Service stopped or failed | `sudo systemctl status nginx` |
+| Website cannot be reached | Firewall or network issue | `sudo ufw status` |
+| Nginx configuration error | Incorrect configuration syntax | `sudo nginx -t` |
+| Bad Gateway (502) | Backend application unavailable or proxy target incorrect | `sudo journalctl -u nginx` |
+| Default page still appears | Wrong or conflicting server block | Inspect enabled configurations |
+| Website returns 403 | File or directory permissions issue | Inspect file permissions and Nginx logs |
+
+Useful Nginx logs:
+
+Access log:
+
+```bash
+sudo tail -f /var/log/nginx/access.log
+```
+
+Error log:
+
+```bash
+sudo tail -f /var/log/nginx/error.log
+```
+
+Explanation:
+
+- `tail`: Displays the end of a file.
+- `-f`: Continues displaying new log entries as they are written.
+- The file paths identify the Nginx access and error logs.
+
+Press Ctrl + C to stop following the log.
+
+## 16. Thursday Practical Checklist
+
+By the end of this practical, we should have:
+
+- [ ] Installed Nginx on Ubuntu.
+- [ ] Confirmed that the Nginx service is running.
+- [ ] Understood the important Nginx directories.
+- [ ] Allowed HTTP traffic through UFW.
+- [ ] Tested the default Nginx page.
+- [ ] Created and served an Atlas placeholder page.
+- [ ] Understood Nginx server blocks.
+- [ ] Understood reverse proxy configuration.
+- [ ] Tested the Nginx configuration.
+- [ ] Confirmed that the VM's IP address serves the intended page.
+
+## 17. Important DevOps Interview Questions
+
+**1. What is Nginx?**
+
+Nginx is an open-source web server that can also function as a reverse proxy and load balancer.
+
+**2. What is a reverse proxy?**
+
+A reverse proxy receives requests from clients and forwards them to backend servers or applications.
+
+**3. What is the difference between a web server and a reverse proxy?**
+
+A web server can directly serve web content, while a reverse proxy forwards client requests to backend servers. Nginx can perform both functions.
+
+**4. Why do we use Nginx in Atlas?**
+
+We use Nginx as the external entry point for HTTP traffic. It forwards requests to our Gunicorn application server.
+
+**5. What is the purpose of port 80?**
+
+Port 80 is the conventional port used for HTTP communication.
+
+**6. Why do we run `sudo nginx -t`?**
+
+We use it to test the Nginx configuration and identify syntax or configuration-file errors before applying changes.
+
+**7. What is the difference between `restart` and `reload`?**
+
+Restart stops and starts a service again, while reload asks the service to apply updated configuration without a full restart.
+
+## 18. Practical Outcome
+
+The Thursday practical contributes to Atlas v0.1 by establishing Nginx as the web entry point for the Ubuntu server.
+
+The intended result is that a user can access the server through its VM IP address and receive the Atlas placeholder page.
+
+The reverse proxy configuration then provides the foundation for forwarding incoming requests to the Atlas Notes API.
+
+**Project Atlas principle:** Do not simply install software. Understand its purpose, configure it correctly, test it, document the result and know how to troubleshoot it.
+
+### 19. Testing Atlas from an External Device
+
+After successfully testing Nginx through the Ubuntu machine's network IP, we performed another test using a separate device.
+
+The iPhone was used as the client device.
+
+The following address was entered into its browser:
+
+```text
+http://172.20.10.2
+```
+
+The browser displayed:
+
+```json
+{"message":"Atlas Notes API is running"}
+```
+
+### Explanation
+
+This test demonstrates that the Atlas application can be reached through the Ubuntu machine's Wi-Fi network interface from a separate device.
+
+The request passes through Nginx, which forwards it to the backend application running through Gunicorn.
+
+### Practical outcome
+
+- External device access was successful.
+- Nginx responded to the HTTP request.
+- The Atlas Notes API returned the expected JSON response.
+- The HTTP firewall rule permitted the connection.
+
+**Conclusion:** Atlas successfully served its API response to a separate device on the network through Nginx.
+
+**Networking lesson:** Testing an application through localhost only proves local access. Testing from another device provides stronger evidence that the service is reachable across the network.
+
+# PROJECT ATLAS
+# THURSDAY PRACTICAL: NGINX INSTALLATION, CONFIGURATION AND REVERSE PROXY
+
+## 1. Introduction
+
+Nginx is a high-performance web server that can also function as a reverse proxy. In Project Atlas, Nginx acts as the entry point for incoming HTTP requests and forwards them to our Flask application through Gunicorn.
+
+Our objective is to understand how Nginx communicates with Gunicorn and Flask, verify that the configuration works, and test the application locally.
+
+## 2. Learning Objectives
+
+By the end of this practical, we should understand:
+
+1. What Nginx is and how it works.
+2. The difference between a web server and a reverse proxy.
+3. The roles of Nginx, Gunicorn and Flask.
+4. How ports 80 and 5000 are used.
+5. Why Gunicorn listens on localhost.
+6. How to test Nginx configuration.
+7. How to verify that Nginx is running.
+8. How to test the application using curl.
+
+## 3. Understanding the Atlas Architecture
+
+Our application follows this request flow:
+
+Client → Nginx → Gunicorn → Flask → Response.
+
+- Client: The user accessing the application through a browser.
+- Nginx: Receives HTTP requests and forwards them to the backend.
+- Gunicorn: Runs the Flask application and handles application requests.
+- Flask: Processes requests and generates responses.
+
+### Why do we use both Nginx and Gunicorn?
+
+Nginx acts as a reverse proxy, while Gunicorn serves as the Python WSGI server that runs our Flask application.
+
+Nginx provides a public entry point for incoming requests, while Gunicorn handles communication with the Python application.
+
+## 4. Understanding the Ports
+
+**Port 80:** Nginx listens on this port for incoming HTTP requests.
+
+**Port 5000:** Gunicorn listens on this local port for requests forwarded by Nginx.
+
+We use `127.0.0.1:5000` because Nginx and Gunicorn are running on the same Ubuntu machine. The loopback address allows local communication without exposing Gunicorn directly to other computers.
+
+## 5. Practical Activities and Commands
+
+### Activity 1: Test the Nginx configuration
+
+Command:
+
+`sudo nginx -t`
+
+Explanation:
+
+- `sudo`: Executes the command with administrator privileges.
+- `nginx`: Calls the Nginx program.
+- `-t`: Tests the configuration for syntax errors and checks referenced files.
+
+Successful output observed:
+
+`nginx: the configuration file /etc/nginx/nginx.conf syntax is ok`
+
+`nginx: configuration file /etc/nginx/nginx.conf test is successful`
+
+Result: The Nginx configuration test was successful.
+
+### Activity 2: Check the Nginx service status
+
+Command:
+
+`sudo systemctl status nginx`
+
+Explanation:
+
+- `sudo`: Runs the command with administrator privileges.
+- `systemctl`: Manages system services.
+- `status`: Displays the current state of a service.
+- `nginx`: Specifies the service being checked.
+
+Important output observed:
+
+`Active: active (running)`
+
+This confirms that Nginx was running.
+
+The output also showed that the service was enabled, meaning it was configured to start automatically during system boot.
+
+### Activity 3: Test the application locally
+
+Command:
+
+`curl -i http://127.0.0.1`
+
+Explanation:
+
+- `curl`: Sends requests to a URL from the terminal.
+- `-i`: Displays the HTTP response headers together with the response body.
+- `http://`: Specifies the HTTP protocol.
+- `127.0.0.1`: The loopback address referring to the local computer.
+
+Successful output observed:
+
+`HTTP/1.1 200 OK`
+
+`Server: nginx/1.28.3 (Ubuntu)`
+
+`Content-Type: application/json`
+
+Response body:
+
+`{"message":"Atlas Notes API is running"}`
+
+Result: The local HTTP request succeeded, and the Atlas API response was returned through Nginx.
+
+### Activity 4: Inspect the loaded Nginx configuration
+
+Command:
+
+`sudo nginx -T`
+
+Explanation:
+
+- `sudo`: Runs with administrator privileges.
+- `nginx`: Calls the Nginx program.
+- `-T`: Tests and prints the complete loaded Nginx configuration, including included files.
+
+The active configuration inspected was:
+
+`/etc/nginx/sites-available/atlas`
+
+Its enabled symbolic link was:
+
+`/etc/nginx/sites-enabled/atlas`
+
+The active server block contained:
+
+```nginx
+server {
+    listen 80;
+    server_name _;
+
+    location / {
+        proxy_pass http://127.0.0.1:5000;
+    }
+}
+```
+
+Explanation:
+
+- `server`: Defines a server block.
+- `listen 80`: Makes Nginx listen on port 80.
+- `server_name _`: Uses an underscore as a catch-all server-name convention in this configuration.
+- `location /`: Matches requests under the root URL path.
+- `proxy_pass`: Forwards requests to the backend application.
+- `127.0.0.1:5000`: The local backend address and port.
+
+## 6. Understanding Why Gunicorn Uses Localhost
+
+Gunicorn listens on `127.0.0.1:5000` so that other computers cannot directly connect to it through that loopback address.
+
+Only applications running on the same machine can reach that service using its localhost address.
+
+This reduces direct network exposure and ensures that external clients access the application through Nginx.
+
+If Gunicorn were bound to `0.0.0.0:5000`, it could accept connections through the machine's network interfaces, subject to firewall rules.
+
+## 7. Important Configuration Difference Discovered
+
+During documentation, we inspected the repository configuration:
+
+`infra/nginx/infra`
+
+It contained:
+
+```nginx
+server {
+    listen 80;
+    server_name 10.240.235.242;
+
+    location / {
+        proxy_pass http://localhost:3000;
+
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+    }
+}
+```
+
+However, the active Nginx configuration forwards requests to port 5000, not port 3000.
+
+This difference must be reconciled before the repository configuration is treated as a faithful copy of the active deployment.
+
+No configuration file was modified during this inspection.
+
+## 8. Troubleshooting and Important Lessons
+
+1. If Nginx configuration testing fails, inspect the reported file and line for errors.
+2. If Nginx is not running, inspect its service status and logs.
+3. If a request returns 502 Bad Gateway, check whether the backend application is running and reachable.
+4. If a request returns 504 Gateway Timeout, investigate whether the backend is responding in time.
+5. Always test the Nginx configuration before applying changes.
+6. Do not expose sensitive credentials in project documentation.
+7. Keep repository configuration and deployed configuration consistent.
+
+## 9. Commands Learned
+
+| Command | Purpose |
+|---|---|
+| `sudo nginx -t` | Test Nginx configuration |
+| `sudo systemctl status nginx` | Check Nginx service status |
+| `sudo nginx -T` | Test and display loaded configuration |
+| `curl -i http://127.0.0.1` | Test local HTTP response |
+| `ls -la` | List files, including hidden files |
+| `cat filename` | Display file contents |
+
+## 10. Thursday Practical Results
+
+The following activities were successfully verified:
+
+- Nginx configuration test.
+- Nginx service running.
+- Nginx enabled for automatic startup.
+- Local HTTP request successful.
+- Atlas API response returned with HTTP 200.
+- Active Nginx reverse-proxy configuration inspected.
+- Difference between repository and active configurations identified.
+
+## 11. Conclusion
+
+This practical helped us understand how Nginx works as a reverse proxy in Project Atlas. We learned how Nginx receives HTTP requests, forwards them to Gunicorn, and returns responses generated by our Flask application.
+
+We also learned how to test Nginx configuration, check service status, inspect loaded configurations and verify the application using curl.
+
+The next documentation task is to reconcile the repository Nginx configuration with the active configuration.
+
+**Project:** Atlas-Platform  
+**Practical:** Month 1 – Thursday  
+**Topic:** Nginx Installation, Configuration and Reverse Proxy  
+**Environment:** Ubuntu Linux
