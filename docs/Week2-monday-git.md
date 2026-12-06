@@ -391,3 +391,242 @@ This confirmed that our local branch and GitHub's remote-tracking branch were sy
 ### Next lesson: Week 2 — Tuesday: Git Branching.
 
 Topics: feature branches, switching branches, and resolving a deliberately created merge conflict.
+
+
+# PROJECT ATLAS
+## WEEK 2 — TUESDAY: GIT BRANCHING AND MERGE CONFLICTS
+
+### 1. Introduction to Git Branching
+
+A Git branch is an independent line of development within a repository. It allows developers to work on new features, fix bugs, and experiment without directly affecting the main development branch.
+
+For example, a developer can create a feature branch to work on a login system while keeping the master branch stable.
+
+### 2. Important Git Branching Commands
+
+**List available branches**
+
+```bash
+git branch
+```
+
+Displays local branches. The asterisk (*) identifies the branch currently checked out.
+
+**Create a branch**
+
+```bash
+git branch feature/login
+```
+
+Creates a branch called `feature/login` but does not switch to it.
+
+**Create and switch to a branch**
+
+```bash
+git switch -c feature/login
+```
+
+Creates the branch and switches to it immediately.
+
+**Switch between branches**
+
+```bash
+git switch master
+```
+
+Switches to the local `master` branch.
+
+**Check the current branch and working-tree status**
+
+```bash
+git status
+```
+
+Shows the current branch and whether there are modified, staged, or untracked files.
+
+### 3. Understanding HEAD
+
+`HEAD` is Git's pointer to the currently checked-out commit, usually through the current branch.
+
+When you switch branches, Git moves `HEAD` to the selected branch.
+
+### 4. Understanding Git Merge
+
+Merging combines changes from one branch into another.
+
+For example:
+
+```bash
+git switch master
+git merge feature/login
+```
+
+The commands first switch to `master`, then merge the changes from `feature/login` into `master`.
+
+**Important rule:** The branch you are currently on receives the changes. The branch named after `git merge` supplies the changes.
+
+### 5. Understanding Merge Conflicts
+
+A merge conflict happens when Git cannot automatically combine changes from different branches.
+
+For example, two branches may change the same line of a file differently.
+
+Git displays conflict markers:
+
+```text
+<<<<<<< HEAD
+Your current branch's version
+=======
+The incoming branch's version
+>>>>>>> feature/deployment-review
+```
+
+Meaning:
+
+- `<<<<<<< HEAD`: starts the current branch's version.
+- `=======`: separates the two versions.
+- `>>>>>>> branch-name`: ends the incoming branch's version.
+
+### 6. How to Resolve a Merge Conflict
+
+1. Open the file containing the conflict.
+2. Examine both versions.
+3. Decide which version to keep, or combine them.
+4. Remove all conflict markers.
+5. Save the file.
+6. Stage the resolved file.
+7. Complete the merge with a commit if Git requires one.
+
+Example:
+
+```bash
+git add conflict-practice.txt
+git status
+git commit
+```
+
+The exact commit command may include a message if you choose to provide one.
+
+### 7. Git Fetch vs Git Pull
+
+**Git fetch**
+
+```bash
+git fetch origin
+```
+
+Downloads information about updates from the remote repository and updates remote-tracking branches. It does not automatically merge those changes into your current local branch.
+
+**Git pull**
+
+```bash
+git pull origin master
+```
+
+Fetches changes from the remote `master` branch and integrates them into the currently checked-out local branch.
+
+For example, if you are on `feature/login`, the changes are integrated into `feature/login`, not automatically into your local `master`.
+
+### 8. Git Pull vs Git Merge
+
+**Git pull**
+
+```bash
+git pull origin master
+```
+
+Gets changes from the remote repository and integrates them into the current local branch.
+
+**Git merge**
+
+```bash
+git merge master
+```
+
+Integrates changes from the local `master` branch into the current local branch.
+
+Remember:
+
+- `origin/master` refers to the remote-tracking branch.
+- `master` refers to your local branch.
+- The current branch is the destination for the merge.
+
+### 9. Practical Work Completed
+
+The following practical exercises were performed in the Atlas repository:
+
+**Exercise 1: Update `.gitignore`**
+
+- Added a rule to ignore swap files.
+- Removed a duplicate `.env` entry.
+- Verified the ignore rule with `git check-ignore -v`.
+- Committed the change.
+
+**Exercise 2: Create and merge a feature branch**
+
+- Created `feature/login`.
+- Created `login-notes.txt`.
+- Added and committed the file on the feature branch.
+- Switched back to `master`.
+- Verified that the file was not present before merging.
+- Merged `feature/login` into `master`.
+- Verified that the file was now available on `master`.
+
+**Exercise 3: Deliberately create and resolve a merge conflict**
+
+- Created `conflict-practice.txt` on `master`.
+- Created `feature/deployment-update`.
+- Changed the deployment status on that branch.
+- Created another branch, `feature/deployment-review`.
+- Changed the same line differently.
+- Merged the review branch into the update branch.
+- Git reported a merge conflict.
+- Inspected the conflict markers.
+- Chose the completed deployment status.
+- Removed the conflict markers.
+- Staged and committed the resolution.
+- Merged the update branch into `master`.
+- Removed the temporary conflict-practice file and committed its deletion.
+
+### 10. Important Repository Status
+
+At the end of the practical:
+
+- The current branch was `master`.
+- The working tree was clean.
+- The local `master` branch was ahead of `origin/master` by eight commits.
+- The eight commits had not yet been pushed.
+- The `login-notes.txt` file was retained.
+- The temporary conflict-practice file was removed.
+- The practice branches were retained.
+
+The eight local commits should be reviewed before deciding whether to push them.
+
+### 11. Common Mistakes to Avoid
+
+1. Do not assume `git branch` creates and switches to a branch.
+2. Do not merge without checking which branch you are currently on.
+3. Do not confuse `git fetch` with `git pull`.
+4. Do not assume `git pull origin master` always updates your local `master`; it integrates into the current branch.
+5. Do not commit a merge conflict before removing the conflict markers.
+6. Always use `git status` to check the state of your repository.
+
+### 12. Tuesday Assessment
+
+Before moving to the next lesson, make sure you can explain:
+
+- What a Git branch is.
+- Why developers use feature branches.
+- The difference between `git branch` and `git switch -c`.
+- What `HEAD` means.
+- How Git merge works.
+- What causes a merge conflict.
+- How to resolve a merge conflict.
+- The difference between `git fetch` and `git pull`.
+- The difference between `git pull origin master` and `git merge master`.
+
+### Conclusion
+
+Git branching makes it possible to work on different features without disrupting the main development branch. Merging brings changes together, while conflict resolution ensures that developers decide how competing changes should be combined.
+
+These skills are important for collaborative software development and will be applied to Project Atlas as the project grows.
