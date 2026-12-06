@@ -1,1 +1,1 @@
-Atlas deployment status: pending
+Atlas deployment status: approved
