@@ -1,0 +1,22 @@
+services:
+  web:
+    image: nginx:alpine
+    ports:
+       - "8080:80"
+  client:
+    image: alpine
+    command: ["sleep", "infinity"]
+    environment:
+      APP_NAME: ${APP_NAME}
+      APP_ENV: ${APP_ENV}
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql
+
+volumes:
+  postgres_data:
